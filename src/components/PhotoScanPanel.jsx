@@ -85,8 +85,12 @@ export function PhotoScanPanel({ records, onScanComplete }) {
       setBarcodeSupported(codeResult.supported);
       setDecodedCodes(codeResult.codes);
 
-      // Real client-side OCR via Tesseract.js
-      const ocrResult = await runBrowserOcr(prep.enhancedDataUrl, setProgress);
+      // Real client-side dual-pass OCR via Tesseract.js
+      const ocrResult = await runBrowserOcr(
+        prep.enhancedDataUrl,
+        setProgress,
+        prep.colorResizedDataUrl
+      );
       if (!ocrResult.ok) {
         setOcrError(ocrResult.error);
         setExtracted({

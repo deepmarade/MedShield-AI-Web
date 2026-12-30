@@ -99,12 +99,14 @@ export function StatusBadge({ status, customLabel, size = 'sm' }) {
   };
   const Icon = cfg.icon;
   const sizeClass =
-    size === 'md' ? 'px-3 py-1.5 text-sm font-semibold gap-2' : 'px-2.5 py-0.5 text-xs font-medium gap-1.5';
+    size === 'md'
+      ? 'px-3 py-1.5 text-xs sm:text-sm font-semibold gap-2 max-w-full leading-snug'
+      : 'px-2.5 py-0.5 text-xs font-medium gap-1.5 max-w-full leading-snug';
   const iconClass = size === 'md' ? 'w-4 h-4 shrink-0' : 'w-3.5 h-3.5 shrink-0';
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border ${sizeClass} ${cfg.className} whitespace-nowrap`}
+      className={`inline-flex items-center rounded-full border ${sizeClass} ${cfg.className} break-words`}
     >
       <Icon className={iconClass} aria-hidden="true" />
       <span>{customLabel || cfg.label}</span>

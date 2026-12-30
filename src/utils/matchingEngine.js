@@ -34,6 +34,56 @@ export function normalizeText(value) {
     .trim();
 }
 
+/**
+ * OCR-confusion-tolerant normalization for fuzzy NAME/INGREDIENT matching only.
+ * Never use this on batch numbers or licence identifiers!
+ */
+export function normalizeOcrConfusions(value) {
+  return normalizeText(value)
+    .replace(/rn/g, 'm')
+    .replace(/0/g, 'o')
+    .replace(/1/g, 'l')
+    .replace(/5/g, 's')
+    .replace(/\$/g, 's');
+}
+
+const OCR_NOISE_WORDS = new Set([
+  'tablets', 'tablet', 'tabs', 'tab', 'capsules', 'capsule', 'caps', 'cap',
+  'syrup', 'suspension', 'solution', 'injection', 'cream', 'ointment', 'gel',
+  'drops', 'each', 'film', 'coated', 'uncoated', 'contains', 'composition',
+  'batch', 'expiry', 'date', 'manufacturing', 'manufactured', 'marketed',
+  'india', 'limited', 'private', 'pharma', 'pharmaceuticals', 'laboratories',
+  'labs', 'store', 'cool', 'place', 'protect', 'light', 'moisture', 'keep',
+  'reach', 'children', 'warning', 'schedule', 'prescription', 'drug', 'registered',
+  'medical', 'practitioner', 'only', 'retail', 'price', 'inclusive', 'taxes',
+  'mrp', 'mfg', 'mfd', 'exp', 'lic', 'dose', 'dosage', 'directed', 'physician',
+  'doctor', 'before', 'after', 'use', 'for', 'the', 'and', 'with', 'from', 'not'
+]);
+
+/**
+ * Extract likely medicine brand/ingredient search terms from raw OCR text
+ * (useful for automatic online openFDA / RxNorm fallback when local catalog misses).
+ */
+export function extractSearchCandidatesFromOcr(rawText) {
+  const words = String(rawText || '')
+    .split(/[^A-Za-z]+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 5 && !OCR_NOISE_WORDS.has(w.toLowerCase()));
+
+  const unique = [];
+  const seen = new Set();
+  for (const w of words) {
+    const key = w.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(w);
+    }
+  }
+  // Prefer longer chemical/brand-like words first
+  unique.sort((a, b) => b.length - a.length);
+  return unique.slice(0, 3);
+}
+
 export function normalizeIdentifier(value) {
   // Preserve leading zeros and meaningful separators like '-' and '/'
   if (!value) return '';
@@ -68,21 +118,28 @@ export function stringSimilarity(a, b) {
   if (!na || !nb) return 0;
   if (na === nb) return 100;
 
+  // Check OCR-confusion-normalized similarity too (e.g., Paracetam0l -> Paracetamol)
+  const oa = normalizeOcrConfusions(a);
+  const ob = normalizeOcrConfusions(b);
+  if (oa && oa === ob) return 96;
+
   // Substring bonus for partial label queries
-  if (nb.includes(na) && na.length >= 3) {
+  if ((nb.includes(na) || ob.includes(oa)) && na.length >= 3) {
     return Math.min(96, Math.round(78 + (na.length / nb.length) * 20));
   }
-  if (na.includes(nb) && nb.length >= 4) {
+  if ((na.includes(nb) || oa.includes(ob)) && nb.length >= 4) {
     return Math.min(94, Math.round(75 + (nb.length / na.length) * 18));
   }
 
-  const dist = levenshteinDistance(na, nb);
+  const distRaw = levenshteinDistance(na, nb);
+  const distOcr = levenshteinDistance(oa, ob);
+  const dist = Math.min(distRaw, distOcr);
   const maxLen = Math.max(na.length, nb.length);
   const editSim = Math.max(0, Math.round((1 - dist / maxLen) * 100));
 
   // Token overlap bonus
-  const tokensA = new Set(na.split(' ').filter((w) => w.length > 1));
-  const tokensB = new Set(nb.split(' ').filter((w) => w.length > 1));
+  const tokensA = new Set(oa.split(' ').filter((w) => w.length > 1));
+  const tokensB = new Set(ob.split(' ').filter((w) => w.length > 1));
   if (tokensA.size > 0 && tokensB.size > 0) {
     let overlap = 0;
     tokensA.forEach((tok) => {
@@ -570,10 +627,12 @@ export function evaluateMedicineQuery(input, records, options = {}) {
         for (const cand of nameCandidates) {
           nameSim = Math.max(nameSim, stringSimilarity(queryName, cand));
         }
-      } else if (rawText) {
-        const nr = normalizeText(rawText);
+      }
+      // Also compare OCR-confusion-normalized rawText so "Paracetam0l" or "D010" matches!
+      if (!queryName && rawText) {
+        const nr = normalizeOcrConfusions(rawText);
         for (const cand of nameCandidates) {
-          const nc = normalizeText(cand);
+          const nc = normalizeOcrConfusions(cand);
           if (nc.length >= 4 && nr.includes(nc)) {
             nameSim = Math.max(nameSim, 90);
           } else {

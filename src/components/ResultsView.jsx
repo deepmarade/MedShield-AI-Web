@@ -5,14 +5,19 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  ExternalLink,
   Flag,
   FlaskConical,
+  Globe,
   Info,
+  Loader2,
   Package,
   Pill,
   Printer
 } from 'lucide-react';
 import { DATASET_META } from '../data/medicines.js';
+import { extractSearchCandidatesFromOcr } from '../utils/matchingEngine.js';
+import { lookupExternalRegistries } from '../utils/onlineDrugApi.js';
 import { SafetyBanner } from './SafetyBanner.jsx';
 import { StatusBadge } from './StatusBadge.jsx';
 
@@ -83,12 +88,51 @@ function buildTextReport(result) {
 
 export function ResultsView({ result, onFlagReport, isAlreadyFlagged }) {
   const [expandedId, setExpandedId] = useState(result?.matches?.[0]?.record?.id || null);
+  const [onlineLoading, setOnlineLoading] = useState(false);
+  const [onlineData, setOnlineData] = useState(null);
+
+  const ocrCandidates = result?.extractedFields?.rawText
+    ? extractSearchCandidatesFromOcr(result.extractedFields.rawText)
+    : [];
+
+  const lookupTerm =
+    result?.matches?.[0]?.record?.activeIngredient?.split('(')[0]?.trim() ||
+    result?.extractedFields?.medicineName ||
+    result?.matches?.[0]?.record?.medicineName ||
+    ocrCandidates[0] ||
+    '';
 
   useEffect(() => {
     setExpandedId(result?.matches?.[0]?.record?.id || null);
+    setOnlineData(null);
+
+    // Automatically check online registries when local catalog has 0 matches!
+    if (result && result.matches.length === 0 && lookupTerm) {
+      let cancelled = false;
+      setOnlineLoading(true);
+      lookupExternalRegistries(lookupTerm).then((data) => {
+        if (!cancelled) {
+          setOnlineData(data);
+          setOnlineLoading(false);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+    setOnlineLoading(false);
+    return undefined;
   }, [result?.scanId]);
 
   if (!result) return null;
+
+  async function handleCheckOnline() {
+    if (!lookupTerm) return;
+    setOnlineLoading(true);
+    const data = await lookupExternalRegistries(lookupTerm);
+    setOnlineData(data);
+    setOnlineLoading(false);
+  }
 
   function handleDownloadTxt() {
     const content = buildTextReport(result);
@@ -106,22 +150,22 @@ export function ResultsView({ result, onFlagReport, isAlreadyFlagged }) {
       id="results-section"
       aria-live="polite"
       aria-label="Medicine identification results"
-      className="scroll-mt-24 space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-card print-card sm:p-7"
+      className="scroll-mt-24 space-y-6 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-card print-card sm:p-7"
     >
       {/* Header row */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={result.overallStatus} customLabel={result.overallLabel} size="md" />
             <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
               {result.mode === 'scan' ? 'Source: Photo / OCR' : 'Source: Name search'}
             </span>
-            <span className="font-mono text-xs text-slate-500">ID: {result.scanId}</span>
+            <span className="break-all font-mono text-xs text-slate-500">ID: {result.scanId}</span>
           </div>
           <h2 className="text-xl font-bold tracking-tight text-slate-900">
-            Identification & Screening Summary
+            Identification &amp; Screening Summary
           </h2>
-          <p className="max-w-2xl text-sm leading-relaxed text-slate-700">
+          <p className="max-w-2xl break-words text-sm leading-relaxed text-slate-700">
             {result.summaryMessage}
           </p>
         </div>
@@ -395,6 +439,114 @@ export function ResultsView({ result, onFlagReport, isAlreadyFlagged }) {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Online External Registry Lookup (openFDA + RxNorm) */}
+      <div className="space-y-3 border-t border-slate-200 pt-5 no-print">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <Globe className="h-4 w-4 text-blue-600" aria-hidden="true" />
+              External Online Registries (openFDA &amp; NIH RxNorm)
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Optional live check against public US registries for additional terminology and label
+              metadata. Informational only — US listings may differ from Indian commercial brands.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={onlineLoading || !lookupTerm}
+            onClick={handleCheckOnline}
+            className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-800 transition hover:bg-blue-100 disabled:opacity-60"
+          >
+            {onlineLoading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {onlineLoading
+              ? 'Checking online…'
+              : `Check Online for "${lookupTerm.slice(0, 28)}"`}
+          </button>
+        </div>
+
+        {onlineData && (
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="flex flex-wrap gap-2 text-xs">
+              <span
+                className={`rounded-full border px-2.5 py-0.5 font-medium ${
+                  onlineData.openfda.ok
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : 'border-amber-200 bg-amber-50 text-amber-900'
+                }`}
+              >
+                openFDA: {onlineData.openfda.detail}
+              </span>
+              <span
+                className={`rounded-full border px-2.5 py-0.5 font-medium ${
+                  onlineData.rxnorm.ok
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : 'border-amber-200 bg-amber-50 text-amber-900'
+                }`}
+              >
+                RxNorm: {onlineData.rxnorm.detail}
+              </span>
+            </div>
+
+            {onlineData.totalMatches === 0 ? (
+              <p className="text-xs text-slate-600">
+                No external matches returned from openFDA or RxNorm for “{onlineData.queriedTerm}”.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {[...onlineData.openfda.matches, ...onlineData.rxnorm.matches].map((m, idx) => (
+                  <div
+                    key={`${m.externalId || m.name}-${idx}`}
+                    className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-bold text-slate-900">{m.name}</p>
+                      <span className="shrink-0 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                        {m.source.includes('openFDA') ? 'openFDA' : 'RxNorm'}
+                      </span>
+                    </div>
+                    {m.externalId && (
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-500">{m.externalId}</p>
+                    )}
+                    {m.activeIngredient && (
+                      <p className="mt-1.5 text-slate-700">
+                        <strong>Ingredient:</strong> {m.activeIngredient}
+                      </p>
+                    )}
+                    {m.dosageForm && (
+                      <p className="text-slate-700">
+                        <strong>Form / Route:</strong> {m.dosageForm}
+                      </p>
+                    )}
+                    {m.manufacturer && (
+                      <p className="text-slate-700">
+                        <strong>Manufacturer:</strong> {m.manufacturer}
+                      </p>
+                    )}
+                    <p className="mt-1.5 text-[11px] text-slate-500">{m.note}</p>
+                    {m.url && (
+                      <a
+                        href={m.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1.5 inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+                      >
+                        View source record
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Metadata footer */}
