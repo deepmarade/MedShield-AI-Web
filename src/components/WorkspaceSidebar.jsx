@@ -25,6 +25,7 @@ export function WorkspaceSidebar({
 }) {
   const mainLinks = [
     { id: 'identify', label: 'Verify Medicine', icon: ScanLine },
+    { id: 'guides', label: 'Medicine Guide', icon: BookOpen },
     { id: 'history', label: 'Verification History', icon: Clock, badge: historyCount },
     { id: 'catalog', label: 'Reference Database', icon: Database },
     { id: 'admin', label: 'Admin & Reports', icon: Flag, badge: flaggedCount }

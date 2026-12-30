@@ -16,6 +16,7 @@ import {
   Printer
 } from 'lucide-react';
 import { DATASET_META } from '../data/medicines.js';
+import { MEDICINE_GUIDES } from '../data/medicineGuides.js';
 import { extractSearchCandidatesFromOcr } from '../utils/matchingEngine.js';
 import { lookupExternalRegistries } from '../utils/onlineDrugApi.js';
 import { SafetyBanner } from './SafetyBanner.jsx';
@@ -86,7 +87,7 @@ function buildTextReport(result) {
   return lines.join('\n');
 }
 
-export function ResultsView({ result, onFlagReport, isAlreadyFlagged }) {
+export function ResultsView({ result, onFlagReport, isAlreadyFlagged, onOpenGuide }) {
   const [expandedId, setExpandedId] = useState(result?.matches?.[0]?.record?.id || null);
   const [onlineLoading, setOnlineLoading] = useState(false);
   const [onlineData, setOnlineData] = useState(null);
@@ -366,6 +367,26 @@ export function ResultsView({ result, onFlagReport, isAlreadyFlagged }) {
                         )}
                       </button>
                     </div>
+
+                    {onOpenGuide &&
+                      (() => {
+                        const hay = `${record.medicineName} ${record.activeIngredient}`.toLowerCase();
+                        const linkedGuide = MEDICINE_GUIDES.find((g) =>
+                          g.matchKeywords.some((kw) => hay.includes(kw))
+                        );
+                        if (!linkedGuide) return null;
+                        return (
+                          <div className="mt-2.5 no-print">
+                            <button
+                              type="button"
+                              onClick={() => onOpenGuide(linkedGuide.id)}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 ring-1 ring-blue-100 transition hover:bg-blue-100"
+                            >
+                              {`Read Plain-Language Medicine Guide (${linkedGuide.genericName.split('(')[0].trim()}) →`}
+                            </button>
+                          </div>
+                        );
+                      })()}
 
                     {isExpanded && (
                       <div className="mt-4 space-y-3 border-t border-slate-200/80 pt-4 text-xs">

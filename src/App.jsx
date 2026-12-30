@@ -16,6 +16,7 @@ import { PhotoScanPanel } from './components/PhotoScanPanel.jsx';
 import { ResultsView } from './components/ResultsView.jsx';
 import { CatalogView } from './components/CatalogView.jsx';
 import { HistoryView } from './components/HistoryView.jsx';
+import { MedicineInfoView } from './components/MedicineInfoView.jsx';
 import {
   AboutProjectView,
   AdminReportsView,
@@ -43,6 +44,7 @@ export default function App() {
   const [session, setSession] = useState(() => getActiveSession());
   const [guestMode, setGuestMode] = useState(false);
   const [activeNav, setActiveNav] = useState('identify');
+  const [selectedGuideId, setSelectedGuideId] = useState(null);
   const [inputMode, setInputMode] = useState('scan'); // Default to upload/scan inside workspace like Fig 5.2.1.2
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentResult, setCurrentResult] = useState(null);
@@ -196,12 +198,14 @@ export default function App() {
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-600">
                 {activeNav === 'identify'
                   ? '01 / Verify a Medicine'
+                  : activeNav === 'guides'
+                  ? '02 / Medicine Information Guide'
                   : activeNav === 'history'
-                  ? '02 / Verification History'
+                  ? '03 / Verification History'
                   : activeNav === 'catalog'
-                  ? '03 / Reference Database'
+                  ? '04 / Reference Database'
                   : activeNav === 'admin'
-                  ? '04 / Admin & Reports'
+                  ? '05 / Admin & Reports'
                   : 'Project Information'}
               </p>
               <p className="text-sm font-bold text-slate-900">
@@ -224,7 +228,7 @@ export default function App() {
           id="main-content"
           className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6 sm:px-6"
         >
-          {activeNav !== 'safety' && <SafetyBanner />}
+          {activeNav !== 'safety' && activeNav !== 'guides' && <SafetyBanner />}
 
           {activeNav === 'identify' && (
             <>
@@ -309,9 +313,21 @@ export default function App() {
                   result={currentResult}
                   onFlagReport={handleFlagReport}
                   isAlreadyFlagged={isCurrentFlagged}
+                  onOpenGuide={(guideId) => {
+                    setSelectedGuideId(guideId);
+                    setActiveNav('guides');
+                    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'auto' }));
+                  }}
                 />
               )}
             </>
+          )}
+
+          {activeNav === 'guides' && (
+            <MedicineInfoView
+              selectedGuideId={selectedGuideId}
+              onSelectGuideId={setSelectedGuideId}
+            />
           )}
 
           {activeNav === 'catalog' && (
