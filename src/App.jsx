@@ -3,6 +3,7 @@ import {
   Camera,
   Menu,
   Search,
+  Server,
   Stethoscope
 } from 'lucide-react';
 import { MEDICINE_RECORDS } from './data/medicines.js';
@@ -12,6 +13,7 @@ import { HomeLoginScreen } from './components/HomeLoginScreen.jsx';
 import { WorkspaceSidebar } from './components/WorkspaceSidebar.jsx';
 import { SafetyBanner } from './components/SafetyBanner.jsx';
 import { SearchPanel } from './components/SearchPanel.jsx';
+import { LiveMedicineSearch } from './components/LiveMedicineSearch.jsx';
 import { PhotoScanPanel } from './components/PhotoScanPanel.jsx';
 import { ResultsView } from './components/ResultsView.jsx';
 import { CatalogView } from './components/CatalogView.jsx';
@@ -252,7 +254,7 @@ export default function App() {
                   <div
                     role="tablist"
                     aria-label="Choose verification method"
-                    className="inline-flex w-full rounded-xl border border-slate-200 bg-slate-100 p-1 sm:w-auto"
+                    className="grid w-full grid-cols-3 rounded-xl border border-slate-200 bg-slate-100 p-1 sm:inline-flex sm:w-auto"
                   >
                     <button
                       role="tab"
@@ -261,14 +263,14 @@ export default function App() {
                       aria-selected={inputMode === 'scan'}
                       aria-controls="panel-scan"
                       onClick={() => setInputMode('scan')}
-                      className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition sm:flex-initial ${
+                      className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-4 ${
                         inputMode === 'scan'
                           ? 'bg-white text-blue-700 shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      <Camera className="h-4 w-4" aria-hidden="true" />
-                      Upload Photo
+                      <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Photo</span>
                     </button>
                     <button
                       role="tab"
@@ -277,14 +279,30 @@ export default function App() {
                       aria-selected={inputMode === 'search'}
                       aria-controls="panel-search"
                       onClick={() => setInputMode('search')}
-                      className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition sm:flex-initial ${
+                      className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-4 ${
                         inputMode === 'search'
                           ? 'bg-white text-blue-700 shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      <Search className="h-4 w-4" aria-hidden="true" />
-                      Search by Name
+                      <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Search</span>
+                    </button>
+                    <button
+                      role="tab"
+                      type="button"
+                      id="tab-api"
+                      aria-selected={inputMode === 'api'}
+                      aria-controls="panel-api"
+                      onClick={() => setInputMode('api')}
+                      className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-4 ${
+                        inputMode === 'api'
+                          ? 'bg-white text-blue-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Server className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Live API</span>
                     </button>
                   </div>
                 </div>
@@ -297,18 +315,22 @@ export default function App() {
                         onScanComplete={handleRunEvaluation}
                       />
                     </div>
-                  ) : (
+                  ) : inputMode === 'search' ? (
                     <div id="panel-search" role="tabpanel" aria-labelledby="tab-search">
                       <SearchPanel
                         records={MEDICINE_RECORDS}
                         onSubmitSearch={handleRunEvaluation}
                       />
                     </div>
+                  ) : (
+                    <div id="panel-api" role="tabpanel" aria-labelledby="tab-api">
+                      <LiveMedicineSearch />
+                    </div>
                   )}
                 </div>
               </section>
 
-              {currentResult && (
+              {currentResult && inputMode !== 'api' && (
                 <ResultsView
                   result={currentResult}
                   onFlagReport={handleFlagReport}

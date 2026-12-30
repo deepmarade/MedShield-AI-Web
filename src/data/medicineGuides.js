@@ -568,5 +568,59 @@ export const MEDICINE_GUIDES = [
       'Keep out of reach of children.'
     ],
     lastReviewed: '2026-12-31'
+  },
+  {
+    id: 'saridon',
+    matchKeywords: ['saridon', 'propyphenazone'],
+    genericName: 'Propyphenazone + Paracetamol + Caffeine',
+    brandNames: ['Saridon'],
+    category: 'Pain & Fever',
+    prescriptionType: 'Commonly sold OTC in India (check local rules)',
+    dosageForm: 'Tablet',
+    shortSummary: 'Three-ingredient headache and mild pain reliever combining two pain/fever medicines with caffeine.',
+    purpose: {
+      intro: 'Saridon combines paracetamol and propyphenazone (pain/fever relievers) with caffeine (which helps speed relief for certain headaches).',
+      bullets: [
+        'Mild-to-moderate headaches and tension headaches',
+        'Toothache or minor body aches'
+      ],
+      notFor: 'It is not for long-term daily use, children under the pack’s stated age, or people allergic to its ingredients.'
+    },
+    howToUse: {
+      form: 'Oral tablet (commonly 150 mg propyphenazone + 250 mg paracetamol + 50 mg caffeine)',
+      typicalDose: 'Follow your exact package label. Never exceed the maximum daily limit stated on the strip.',
+      foodTiming: 'Take with a glass of water, with or after a light snack if your stomach is sensitive.',
+      steps: [
+        'Check the strip carefully to make sure it contains the exact ingredients you expect and is not expired.',
+        'Swallow whole with water.',
+        'Check other cold, flu, or fever medicines you take — many already contain paracetamol or caffeine.'
+      ]
+    },
+    commonSideEffects: [
+      'Mild stomach upset or acidity.',
+      'Restlessness, jitteriness, or trouble sleeping (from caffeine, especially at night).',
+      'Mild dizziness or nausea.'
+    ],
+    seriousSideEffects: [
+      'Severe allergic reaction: swelling of face, lips, tongue, or throat, rash/hives, or trouble breathing — seek emergency care immediately.',
+      'Possible overdose (taking too much paracetamol or too many tablets in 24 hours): seek urgent medical care even if you feel fine.',
+      'Yellow skin or eyes, dark urine, or severe stomach pain.'
+    ],
+    warnings: [
+      { group: 'Liver or kidney disease', note: 'Ask a doctor before using; paracetamol and propyphenazone can affect these organs.' },
+      { group: 'Pregnancy & breastfeeding', note: 'Check with your doctor or pharmacist first — caffeine and combination painkillers may not be suitable.' },
+      { group: 'Children', note: 'Do not give adult Saridon tablets to young children without a doctor’s guidance.' },
+      { group: 'Heart palpitations / high blood pressure / insomnia', note: 'The caffeine inside can trigger fast heartbeat or worsen sleep issues.' }
+    ],
+    interactions: [
+      'Other paracetamol/acetaminophen medicines (like Dolo, Crocin, or cold/flu pills) — risk of accidental paracetamol overdose.',
+      'High caffeine intake (coffee, energy drinks, tea) — may cause jitteriness or fast heartbeat.',
+      'Warfarin (blood thinner) or regular heavy alcohol use.'
+    ],
+    storage: [
+      'Keep in the original blister strip in a cool, dry place below 25°C–30°C.',
+      'Store away from moisture, heat, and out of reach of children.'
+    ],
+    lastReviewed: '2026-12-31'
   }
 ];

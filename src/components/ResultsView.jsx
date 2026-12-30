@@ -299,7 +299,7 @@ export function ResultsView({ result, onFlagReport, isAlreadyFlagged, onOpenGuid
                         </p>
                       </div>
 
-                      <div className="text-right">
+                      <div className="text-left sm:text-right">
                         <p className="text-xs font-medium text-slate-500">Text similarity</p>
                         <p className="font-mono text-2xl font-bold leading-tight text-slate-900">
                           {similarityScore}
@@ -380,7 +380,7 @@ export function ResultsView({ result, onFlagReport, isAlreadyFlagged, onOpenGuid
                             <button
                               type="button"
                               onClick={() => onOpenGuide(linkedGuide.id)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 ring-1 ring-blue-100 transition hover:bg-blue-100"
+                              className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800 ring-1 ring-blue-100 transition hover:bg-blue-100 sm:w-auto sm:justify-start sm:text-xs"
                             >
                               {`Read Plain-Language Medicine Guide (${linkedGuide.genericName.split('(')[0].trim()}) →`}
                             </button>
@@ -398,7 +398,26 @@ export function ResultsView({ result, onFlagReport, isAlreadyFlagged, onOpenGuid
                             <strong>Other common labels:</strong> {record.aliases.join(', ')}
                           </p>
                         )}
-                        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                        {/* Mobile stacked comparison cards */}
+                        <div className="space-y-2 md:hidden">
+                          {fieldComparisons.map((fc, i) => (
+                            <div
+                              key={i}
+                              className="rounded-lg border border-slate-200 bg-white p-3 text-sm"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-semibold text-slate-900">{fc.field}</span>
+                                <StatusBadge status={fc.status} />
+                              </div>
+                              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                                {fc.detail}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Desktop table */}
+                        <div className="hidden overflow-x-auto rounded-lg border border-slate-200 bg-white md:block">
                           <table className="w-full text-left text-xs">
                             <thead className="bg-slate-50 text-slate-600">
                               <tr>
@@ -434,9 +453,27 @@ export function ResultsView({ result, onFlagReport, isAlreadyFlagged, onOpenGuid
       </div>
 
       {/* Independent Field & Date Checks */}
-      <div className="space-y-2.5 border-t border-slate-200 pt-5">
-        <h3 className="text-base font-semibold text-slate-900">Label Format & Date Checks</h3>
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
+      <div className="space-y-3 border-t border-slate-200 pt-5">
+        <h3 className="text-base font-semibold text-slate-900">Label Format &amp; Date Checks</h3>
+
+        {/* Mobile stacked check cards */}
+        <div className="space-y-2.5 md:hidden">
+          {result.fieldChecks.map((check) => (
+            <div
+              key={check.id}
+              className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-slate-900">{check.label}</span>
+                <StatusBadge status={check.status} />
+              </div>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{check.detail}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop table */}
+        <div className="hidden overflow-x-auto rounded-xl border border-slate-200 md:block">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
               <tr>
@@ -462,24 +499,25 @@ export function ResultsView({ result, onFlagReport, isAlreadyFlagged, onOpenGuid
         </div>
       </div>
 
-      {/* Online External Registry Lookup (openFDA + RxNorm) */}
+      {/* Online External Registry Lookup (openFDA + RxNorm + Global Web Reference) */}
       <div className="space-y-3 border-t border-slate-200 pt-5 no-print">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900">
               <Globe className="h-4 w-4 text-blue-600" aria-hidden="true" />
-              External Online Registries (openFDA &amp; NIH RxNorm)
+              Global &amp; External Online Lookup
             </h3>
             <p className="mt-0.5 text-xs text-slate-600">
-              Optional live check against public US registries for additional terminology and label
-              metadata. Informational only — US listings may differ from Indian commercial brands.
+              Searches <strong>openFDA (US)</strong>, <strong>NIH RxNorm (US)</strong>, and{' '}
+              <strong>Global Web Reference (Wikipedia)</strong> for international brands not in the
+              local demo list. Informational only — always verify with a pharmacist.
             </p>
           </div>
           <button
             type="button"
             disabled={onlineLoading || !lookupTerm}
             onClick={handleCheckOnline}
-            className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-800 transition hover:bg-blue-100 disabled:opacity-60"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-800 transition hover:bg-blue-100 disabled:opacity-60 sm:w-auto"
           >
             {onlineLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -487,8 +525,8 @@ export function ResultsView({ result, onFlagReport, isAlreadyFlagged, onOpenGuid
               <Globe className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             {onlineLoading
-              ? 'Checking online…'
-              : `Check Online for "${lookupTerm.slice(0, 28)}"`}
+              ? 'Searching global sources…'
+              : `Search Worldwide for "${lookupTerm.slice(0, 26)}"`}
           </button>
         </div>
 
@@ -513,27 +551,52 @@ export function ResultsView({ result, onFlagReport, isAlreadyFlagged, onOpenGuid
               >
                 RxNorm: {onlineData.rxnorm.detail}
               </span>
+              {onlineData.global && (
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 font-medium ${
+                    onlineData.global.ok
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border-amber-200 bg-amber-50 text-amber-900'
+                  }`}
+                >
+                  Global Web: {onlineData.global.detail}
+                </span>
+              )}
             </div>
 
             {onlineData.totalMatches === 0 ? (
               <p className="text-xs text-slate-600">
-                No external matches returned from openFDA or RxNorm for “{onlineData.queriedTerm}”.
+                No external matches returned for “{onlineData.queriedTerm}”. Try checking the exact
+                generic ingredient name printed on the strip or ask a pharmacist.
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {[...onlineData.openfda.matches, ...onlineData.rxnorm.matches].map((m, idx) => (
+                {[
+                  ...(onlineData.global?.matches || []),
+                  ...(onlineData.openfda?.matches || []),
+                  ...(onlineData.rxnorm?.matches || [])
+                ].map((m, idx) => (
                   <div
                     key={`${m.externalId || m.name}-${idx}`}
                     className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-bold text-slate-900">{m.name}</p>
-                      <span className="shrink-0 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
-                        {m.source.includes('openFDA') ? 'openFDA' : 'RxNorm'}
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          m.badge === 'Global Web'
+                            ? 'bg-purple-50 text-purple-800'
+                            : 'bg-blue-50 text-blue-700'
+                        }`}
+                      >
+                        {m.badge || (m.source.includes('openFDA') ? 'openFDA' : 'RxNorm')}
                       </span>
                     </div>
                     {m.externalId && (
                       <p className="mt-0.5 font-mono text-[11px] text-slate-500">{m.externalId}</p>
+                    )}
+                    {m.description && (
+                      <p className="mt-1.5 leading-relaxed text-slate-700">{m.description}</p>
                     )}
                     {m.activeIngredient && (
                       <p className="mt-1.5 text-slate-700">
